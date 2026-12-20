@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>শ্রদ্ধাঞ্জলি - Full Card Editor</title>
+
+  <!-- Bengali Typographic Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;600;700;800&family=Atma:wght@500;600;700&family=Baloo+Da+2:wght@500;600;700;800&family=Galada&family=Hind+Siliguri:wght@400;500;600;700&family=Mina:wght@400;700&family=Noto+Serif+Bengali:wght@500;600;700;800&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+
+  <!-- html2canvas for JPG export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --card-bg: #ffffff;
+      --card-text: #000000;
+      --card-accent: #000000;
+      --card-accent-text: #ffffff;
+      --card-border: #000000;
+      --card-font: 'Shonar Bangla', 'Noto Serif Bengali', 'Tiro Bangla', serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1e2024;
+      color: #f1f3f5;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar Editor */
+    .sidebar {
+      width: 340px;
+      background: #15171a;
+      border-right: 1px solid #2b2f36;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .sidebar h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2b2f36;
+      padding-bottom: 10px;
+    }
+
+    .panel {
+      background: #1e2126;
+      border: 1px solid #2c313a;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #9aa4b2;
+      font-weight: 700;
+    }
+
+    label {
+      font-size: 13px;
+      color: #d0d7e2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    select, input[type="number"], input[type="text"], input[type="range"] {
+      background: #111317;
+      border: 1px solid #363c47;
+      color: #fff;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+
+    select { width: 178px; }
+    input[type="color"] {
+      width: 42px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      background: #2b313c;
+      color: #fff;
+      border: 1px solid #3d4554;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:hover { background: #373f4e; }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 8px;
+      width: 100%;
+    }
+    .btn-primary:hover { background: #e8ecf2; }
+
+    .btn-danger {
+      background: #6b1d24;
+      border-color: #912932;
+    }
+    .btn-danger:hover { background: #87262f; }
+
+    .btn-subtle {
+      background: #22262e;
+      border-color: #363c47;
+      color: #cbd5e1;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #d0d7e2;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #fff;
+      cursor: pointer;
+    }
+
+    .selected-status {
+      font-size: 11px;
+      color: #94a3b8;
+      background: #111317;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid #2c313a;
+    }
+
+    /* Workspace Canvas Area */
+    .workspace {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px;
+      background: radial-gradient(circle at center, #2b2e35 0%, #1d1f24 100%);
+    }
+
+    /* Wrapper that scales the fixed-size card on small screens */
+    .card-scaler {
+      transform-origin: top center;
+    }
+
+    /* Mobile menu button (hidden on desktop) */
+    .menu-fab {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      border: none;
+      font-size: 22px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+
+    /* Sidebar backdrop for mobile drawer */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 40;
+    }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; height: 100dvh; }
+
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(340px, 88vw);
+        z-index: 50;
+        transform: translateX(-105%);
+        transition: transform 0.25s ease;
+        border-right: none;
+        box-shadow: 6px 0 24px rgba(0,0,0,0.5);
+        padding-bottom: 32px;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.show { display: block; }
+
+      .menu-fab { display: block; }
+
+      .workspace { padding: 14px 8px 90px; }
+      .hint { text-align: center; font-size: 11px; padding: 5px 10px; }
+
+      select { width: 100%; max-width: 200px; }
+      .panel button { font-size: 12px; padding: 8px 6px; }
+    }
+
+    @media (max-width: 720px) {
+      .workspace { padding: 10px 4px 90px; }
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #aab2bf;
+      margin-bottom: 14px;
+      background: rgba(0,0,0,0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* The Printable Card */
+    #card {
+      width: 680px;
+      min-height: 1020px;
+      background: var(--card-bg);
+      color: var(--card-text);
+      font-family: var(--card-font);
+      position: relative;
+      padding: 14px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .outer-frame {
+      border: 3px solid var(--card-border);
+      padding: 4px;
+      min-height: 992px;
+      position: relative;
+    }
+
+    .inner-frame {
+      border: 1.5px solid var(--card-border);
+      padding: 22px 26px 26px;
+      min-height: 980px;
+      position: relative;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+    }
+
+    /* Selectable & Editable elements */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 4px;
+      cursor: text;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    [contenteditable="true"]:hover,
+    [data-section]:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .selected-el {
+      box-shadow: 0 0 0 2px #2563eb !important;
+      background: rgba(37, 99, 235, 0.05) !important;
+    }
+
+    .exporting [contenteditable="true"],
+    .exporting [data-section],
+    .exporting .selected-el {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    /* Corner Illustrations */
+    .corner-svg {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      color: var(--card-text);
+    }
+    .top-left-floral { top: -2px; left: -2px; width: 190px; height: 235px; }
+    .top-right-diya { top: 4px; right: 2px; width: 165px; height: 220px; }
+    .bottom-left-floral { bottom: -2px; left: -2px; width: 185px; height: 220px; }
+    .bottom-right-floral { bottom: -2px; right: -2px; width: 185px; height: 220px; transform: scaleX(-1); }
+
+    .side-branch-left {
+      position: absolute; left: 4px; top: 52%; width: 58px; height: 190px;
+      pointer-events: none; z-index: 1; color: var(--card-text);
+    }
+    .side-branch-right {
+      position: absolute; right: 4px; top: 52%; width: 58px; height: 190px;
+      transform: scaleX(-1); pointer-events: none; z-index: 1; color: var(--card-text);
+    }
+
+    .hidden, .section-deleted { display: none !important; }
+
+    /* Typography & Layout */
+    .top-mantra {
+      font-size: 21px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .lotus-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0;
+      width: 240px;
+      color: var(--card-text);
+    }
+    .lotus-divider .line {
+      flex: 1;
+      height: 2px;
+      background: currentColor;
+    }
+
+    .main-title {
+      font-size: 86px;
+      font-weight: 800;
+      line-height: 1.08;
+      margin: 2px 0 10px;
+    }
+
+    .sub-heading {
+      font-size: 27px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    /* Name Box with Side Swirls */
+    .name-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin: 4px 0 16px;
+    }
+
+    .name-swirl { width: 56px; height: 56px; color: var(--card-text); flex-shrink: 0; }
+    .name-swirl.right { transform: scaleX(-1); }
+
+    .name-box {
+      border: 3px solid var(--card-border);
+      border-radius: 36px;
+      padding: 8px 34px 12px;
+      min-width: 400px;
+      background: var(--card-bg);
+      box-shadow: inset 0 0 0 3px var(--card-bg), inset 0 0 0 4.5px var(--card-border);
+    }
+
+    .name-text {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .body-text {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.48;
+      max-width: 550px;
+      margin: 0 auto;
+    }
+
+    .mid-divider { margin: 14px auto; width: 270px; }
+
+    /* Schedule */
+    .schedule-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .schedule-title-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-top: 14px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .schedule-title {
+      background: var(--card-accent);
+      color: var(--card-accent-text);
+      font-size: 28px;
+      font-weight: 700;
+      padding: 4px 36px 7px;
+      border-radius: 999px;
+    }
+
+    .schedule-box {
+      border: 2.5px solid var(--card-border);
+      border-radius: 26px;
+      width: 96%;
+      margin-top: -16px;
+      padding: 26px 24px 18px;
+      background: var(--card-bg);
+      text-align: left;
+      z-index: 2;
+    }
+
+    .schedule-row {
+      display: flex;
+      align-items: center;
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      gap: 10px;
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .schedule-row:last-child { margin-bottom: 0; }
+
+    .schedule-date {
+      min-width: 205px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    .schedule-event { flex: 1; }
+
+    /* Footer */
+    .iti-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 310px;
+      margin: 22px auto 2px;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .iti-row .line { flex: 1; height: 1.5px; background: currentColor; }
+
+    .family-name {
+      font-size: 40px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .address-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin-bottom: 8px;
+    }
+    .address-row svg { width: 24px; height: 24px; margin-top: 4px; flex-shrink: 0; fill: currentColor; }
+
+    .phone-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: var(--card-accent);
+      color: var(--card-accent-text);
+      font-size: 30px;
+      font-weight: 700;
+      padding: 6px 32px 8px;
+      border-radius: 999px;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+    .phone-badge svg { width: 24px; height: 24px; fill: currentColor; }
+
+    /* Added Custom Draggable Items */
+    .draggable-item {
+      position: absolute;
+      cursor: move;
+      z-index: 10;
+      user-select: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .draggable-item svg { display: block; color: var(--card-text); }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT EDITOR SIDEBAR -->
+  <aside class="sidebar">
+    <h2>Card Editor</h2>
+
+    <!-- Typography -->
+    <div class="panel">
+      <div class="panel-title">Fonts & Selected Text</div>
+      <label>
+        Card Font
+        <select id="fontSelect">
+          <option value="'Shonar Bangla', 'Noto Serif Bengali', serif">Shonar Bangla (Classic)</option>
+          <option value="'Noto Serif Bengali', serif">Noto Serif Bengali</option>
+          <option value="'Tiro Bangla', serif">Tiro Bangla (Book Print)</option>
+          <option value="'Anek Bangla', sans-serif">Anek Bangla (Typography)</option>
+          <option value="'Mina', sans-serif">Mina (Bold Display)</option>
+          <option value="'Hind Siliguri', sans-serif">Hind Siliguri (Clean)</option>
+          <option value="'Baloo Da 2', cursive">Baloo Da 2 (Rounded)</option>
+          <option value="'Galada', cursive">Galada (Calligraphy)</option>
+          <option value="'Atma', cursive">Atma (Artistic)</option>
+        </select>
+      </label>
+      <label>
+        Selected Size (px)
+        <input type="number" id="selFontSize" min="10" max="140" value="24" style="width:80px">
+      </label>
+      <label>
+        Selected Color
+        <input type="color" id="selColor" value="#000000">
+      </label>
+      <div class="selected-status" id="selectedStatus">Selected: None (click any section/text)</div>
+      <div class="btn-grid">
+        <button onclick="toggleBold()">Bold</button>
+        <button onclick="deleteSelected()" class="btn-danger">Delete Section</button>
+      </div>
+      <button onclick="restoreAllSections()" class="btn-subtle">Restore Deleted Sections</button>
+    </div>
+
+    <!-- Colors & Theme -->
+    <div class="panel">
+      <div class="panel-title">Card Colors</div>
+      <label>Background <input type="color" id="bgColor" value="#ffffff"></label>
+      <label>Main Text <input type="color" id="textColor" value="#000000"></label>
+      <label>Border Color <input type="color" id="borderColor" value="#000000"></label>
+      <label>Badges (Title / Phone) <input type="color" id="accentColor" value="#000000"></label>
+      <label>Badge Text <input type="color" id="accentTextColor" value="#ffffff"></label>
+    </div>
+
+    <!-- Design Elements Toggle -->
+    <div class="panel">
+      <div class="panel-title">Floral & Design Elements</div>
+      <div class="toggle-row">
+        <span>Top-Left Lily Bouquet</span>
+        <input type="checkbox" checked onchange="toggleEl('elTopLeft', this.checked)">
+      </div>
+      <div class="toggle-row">
+        <span>Top-Right Lit Diya</span>
+        <input type="checkbox" checked onchange="toggleEl('elTopRight', this.checked)">
+      </div>
+      <div class="toggle-row">
+        <span>Bottom Corner Lilies</span>
+        <input type="checkbox" checked onchange="toggleBoth('elBotLeft','elBotRight', this.checked)">
+      </div>
+      <div class="toggle-row">
+        <span>Side Leaf Sprigs</span>
+        <input type="checkbox" checked onchange="toggleBoth('elSideLeft','elSideRight', this.checked)">
+      </div>
+      <div class="toggle-row">
+        <span>Name Box Swirls</span>
+        <input type="checkbox" checked onchange="toggleBoth('swirlLeft','swirlRight', this.checked)">
+      </div>
+      <div class="toggle-row">
+        <span>Lotus Dividers</span>
+        <input type="checkbox" checked onchange="toggleClass('.lotus-divider', this.checked)">
+      </div>
+    </div>
+
+    <!-- Add Custom Elements -->
+    <div class="panel">
+      <div class="panel-title">Add Elements (Draggable)</div>
+      <div class="btn-grid">
+        <button onclick="addCustomText()">+ Text Box</button>
+        <button onclick="addSticker('lotus')">+ Lotus</button>
+        <button onclick="addSticker('lily')">+ Lily</button>
+        <button onclick="addSticker('diya')">+ Diya</button>
+        <button onclick="addSticker('sprig')">+ Leaves</button>
+        <button onclick="addScheduleRow()">+ Event Row</button>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="panel">
+      <div class="panel-title">Export as JPG</div>
+      <label>
+        Quality
+        <input type="range" id="jpgQuality" min="0.5" max="1" step="0.05" value="0.95" style="width:120px">
+      </label>
+      <button class="btn-primary" onclick="exportJPG()">Download JPG</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CANVAS WORKSPACE -->
+  <main class="workspace">
+    <div class="hint">Click any section/text to edit, change font size/color, or click "Delete Section" to remove it.</div>
+
+    <div class="card-scaler" id="cardScaler">
+    <div id="card">
+      <div class="outer-frame">
+
+        <!-- TOP-LEFT DETAILED LILY BOUQUET -->
+        <svg id="elTopLeft" class="corner-svg top-left-floral" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="petalShade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="70%" stop-color="#e5e5e5"/>
+              <stop offset="100%" stop-color="#999999"/>
+            </linearGradient>
+            <linearGradient id="leafShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3a3a3a"/>
+              <stop offset="100%" stop-color="#050505"/>
+            </linearGradient>
+          </defs>
+          <g stroke="currentColor" stroke-width="1.4">
+            <path d="M58,108 C12,130 2,178 16,216 C50,192 70,152 68,116 Z" fill="url(#leafShade)"/>
+            <path d="M74,122 C50,168 48,214 66,246 C88,208 94,162 82,126 Z" fill="url(#leafShade)"/>
+            <path d="M38,104 C6,82 4,44 20,18 C38,44 48,78 46,102 Z" fill="url(#leafShade)"/>
+            <path d="M76,58 C94,18 128,8 158,14 C132,42 102,56 78,64 Z" fill="url(#leafShade)"/>
+            <path d="M22,128 C2,122 -2,102 10,88 C24,102 32,118 22,128 Z" fill="url(#leafShade)"/>
+            <line x1="80" y1="115" x2="108" y2="188" stroke-width="2"/>
+            <circle cx="108" cy="188" r="5" fill="#fff"/>
+            <circle cx="98" cy="166" r="3.5" fill="#222"/>
+            <circle cx="116" cy="170" r="3" fill="#fff"/>
+            <g fill="url(#petalShade)" stroke="currentColor" stroke-width="2">
+              <path d="M80,92 C44,44 28,22 44,14 C62,22 82,56 88,88 Z"/>
+              <path d="M80,92 C28,66 6,62 10,78 C20,94 52,102 82,98 Z"/>
+              <path d="M80,92 C28,118 20,144 38,150 C60,144 78,118 86,96 Z"/>
+              <path d="M80,92 C94,44 126,24 138,36 C132,58 106,82 86,92 Z"/>
+              <path d="M80,92 C132,68 156,78 148,96 C128,110 100,104 82,96 Z"/>
+              <path d="M80,92 C104,132 128,150 112,158 C92,152 78,122 80,96 Z"/>
+            </g>
+            <path d="M78,86 L46,32 M76,92 L24,78 M76,98 L44,138 M86,86 L124,42 M88,92 L138,86 M84,98 L108,144" stroke="currentColor" stroke-width="0.9" opacity="0.5"/>
+            <circle cx="82" cy="93" r="6" fill="currentColor"/>
+            <line x1="82" y1="93" x2="108" y2="70" stroke-width="1.6"/>
+            <line x1="82" y1="93" x2="112" y2="88" stroke-width="1.6"/>
+            <line x1="82" y1="93" x2="98" y2="118" stroke-width="1.6"/>
+            <ellipse cx="108" cy="70" rx="4" ry="2" fill="currentColor" transform="rotate(-35 108 70)"/>
+            <ellipse cx="112" cy="88" rx="4" ry="2" fill="currentColor"/>
+            <ellipse cx="98" cy="118" rx="4" ry="2" fill="currentColor" transform="rotate(55 98 118)"/>
+          </g>
+        </svg>
+
+        <!-- TOP-RIGHT RADIANT LIT DIYA -->
+        <svg id="elTopRight" class="corner-svg top-right-diya" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#000" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="114" cy="74" r="62" fill="url(#haloGrad)"/>
+          <path d="M114,16 C98,50 86,74 96,94 C103,106 125,106 132,94 C142,74 130,50 114,16 Z" fill="currentColor"/>
+          <path d="M114,44 C105,64 102,79 107,89 C110,95 118,95 121,89 C126,79 123,64 114,44 Z" fill="#fff"/>
+          <path d="M114,66 C111,75 110,83 114,87 C118,83 117,75 114,66 Z" fill="currentColor"/>
+          <ellipse cx="114" cy="108" rx="56" ry="13" fill="#222" stroke="currentColor" stroke-width="2"/>
+          <path d="M58,108 C60,148 86,166 114,166 C142,166 168,148 170,108 Z" fill="currentColor"/>
+          <path d="M72,116 C84,138 144,138 156,116" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>
+          <path d="M84,134 C94,148 134,148 144,134" fill="none" stroke="#fff" stroke-width="1.5"/>
+          <ellipse cx="114" cy="166" rx="24" ry="5" fill="currentColor"/>
+          <path d="M126,172 C148,188 174,178 188,156 C166,162 146,166 126,172 Z" fill="currentColor"/>
+          <path d="M148,184 C166,204 184,216 188,236 C170,218 156,202 148,184 Z" fill="#222"/>
+          <path d="M108,184 C88,182 68,192 58,208 C78,202 96,196 108,184 Z" fill="currentColor"/>
+        </svg>
+
+        <!-- SIDE LEAF SPRIGS -->
+        <svg id="elSideLeft" class="side-branch-left" viewBox="0 0 60 190" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12,184 Q18,95 10,8" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M12,160 C30,148 44,142 50,128 C34,134 20,146 12,160 Z" fill="currentColor"/>
+          <path d="M14,128 C32,114 46,108 50,92 C34,100 22,112 14,128 Z" fill="currentColor"/>
+          <path d="M14,94 C28,80 42,72 44,56 C30,66 20,76 14,94 Z" fill="currentColor"/>
+          <path d="M12,60 C24,46 36,38 36,24 C24,34 17,44 12,60 Z" fill="currentColor"/>
+          <path d="M10,32 C18,22 24,14 24,4 C16,12 12,20 10,32 Z" fill="currentColor"/>
+        </svg>
+        <svg id="elSideRight" class="side-branch-right" viewBox="0 0 60 190" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12,184 Q18,95 10,8" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M12,160 C30,148 44,142 50,128 C34,134 20,146 12,160 Z" fill="currentColor"/>
+          <path d="M14,128 C32,114 46,108 50,92 C34,100 22,112 14,128 Z" fill="currentColor"/>
+          <path d="M14,94 C28,80 42,72 44,56 C30,66 20,76 14,94 Z" fill="currentColor"/>
+          <path d="M12,60 C24,46 36,38 36,24 C24,34 17,44 12,60 Z" fill="currentColor"/>
+          <path d="M10,32 C18,22 24,14 24,4 C16,12 12,20 10,32 Z" fill="currentColor"/>
+        </svg>
+
+        <!-- BOTTOM CORNER LILIES -->
+        <svg id="elBotLeft" class="corner-svg bottom-left-floral" viewBox="0 0 210 230" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="currentColor" stroke-width="1.5">
+            <path d="M36,124 C10,92 6,58 20,34 C38,60 48,94 46,122 Z" fill="url(#leafShade)"/>
+            <path d="M64,140 C76,96 102,68 128,56 C108,94 90,122 70,144 Z" fill="url(#leafShade)"/>
+            <path d="M88,186 C122,196 154,192 178,176 C148,176 120,178 88,186 Z" fill="url(#leafShade)"/>
+            <g fill="url(#petalShade)" stroke="currentColor" stroke-width="2">
+              <path d="M74,154 C38,112 24,92 38,84 C56,92 74,122 80,150 Z"/>
+              <path d="M74,154 C22,132 6,130 12,146 C22,162 50,168 76,160 Z"/>
+              <path d="M74,154 C28,186 20,208 38,214 C58,208 74,182 80,160 Z"/>
+              <path d="M74,154 C90,108 120,92 130,104 C124,124 100,146 80,154 Z"/>
+              <path d="M74,154 C124,136 146,146 138,162 C122,174 96,170 78,160 Z"/>
+              <path d="M74,154 C100,194 120,210 106,218 C86,212 74,184 74,158 Z"/>
+            </g>
+            <circle cx="76" cy="156" r="6" fill="currentColor"/>
+          </g>
+        </svg>
+
+        <svg id="elBotRight" class="corner-svg bottom-right-floral" viewBox="0 0 210 230" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="currentColor" stroke-width="1.5">
+            <path d="M36,124 C10,92 6,58 20,34 C38,60 48,94 46,122 Z" fill="url(#leafShade)"/>
+            <path d="M64,140 C76,96 102,68 128,56 C108,94 90,122 70,144 Z" fill="url(#leafShade)"/>
+            <path d="M88,186 C122,196 154,192 178,176 C148,176 120,178 88,186 Z" fill="url(#leafShade)"/>
+            <g fill="url(#petalShade)" stroke="currentColor" stroke-width="2">
+              <path d="M74,154 C38,112 24,92 38,84 C56,92 74,122 80,150 Z"/>
+              <path d="M74,154 C22,132 6,130 12,146 C22,162 50,168 76,160 Z"/>
+              <path d="M74,154 C28,186 20,208 38,214 C58,208 74,182 80,160 Z"/>
+              <path d="M74,154 C90,108 120,92 130,104 C124,124 100,146 80,154 Z"/>
+              <path d="M74,154 C124,136 146,146 138,162 C122,174 96,170 78,160 Z"/>
+              <path d="M74,154 C100,194 120,210 106,218 C86,212 74,184 74,158 Z"/>
+            </g>
+            <circle cx="76" cy="156" r="6" fill="currentColor"/>
+          </g>
+        </svg>
+
+        <!-- MAIN CARD CONTENT -->
+        <div class="inner-frame" id="cardInner">
+          <div class="top-mantra" data-section="Top Mantra" contenteditable="true">॥ ওঁ শান্তিঃ ॥</div>
+
+          <div class="lotus-divider" data-section="Top Lotus Divider">
+            <div class="line"></div>
+            <svg width="52" height="24" viewBox="0 0 60 28" xmlns="http://www.w3.org/2000/svg">
+              <path d="M30,2 C24,10 24,18 30,24 C36,18 36,10 30,2 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C20,20 14,14 14,6 C22,8 26,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C40,20 46,14 46,6 C38,8 34,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C14,24 6,20 4,14 C12,14 20,18 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M30,24 C46,24 54,20 56,14 C48,14 40,18 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <div class="line"></div>
+          </div>
+
+          <h1 class="main-title" data-section="Main Title" contenteditable="true">শ্রদ্ধাঞ্জলি</h1>
+
+          <div class="sub-heading" data-section="Sub-heading" contenteditable="true">আমাদের পরম স্নেহের দিদি</div>
+
+          <div class="name-wrapper" data-section="Name Box Section">
+            <svg id="swirlLeft" class="name-swirl" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+              <path d="M56,30 C40,30 34,16 18,12 C24,22 36,28 50,30 Z" fill="currentColor"/>
+              <path d="M56,30 C40,30 34,44 18,48 C24,38 36,32 50,30 Z" fill="currentColor"/>
+              <path d="M50,30 C32,26 16,28 4,30 C16,32 32,34 50,30 Z" fill="currentColor"/>
+              <circle cx="14" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="14" cy="42" r="2.5" fill="currentColor"/>
+            </svg>
+
+            <div class="name-box">
+              <div class="name-text" contenteditable="true">শোভনা মিত্র</div>
+            </div>
+
+            <svg id="swirlRight" class="name-swirl right" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+              <path d="M56,30 C40,30 34,16 18,12 C24,22 36,28 50,30 Z" fill="currentColor"/>
+              <path d="M56,30 C40,30 34,44 18,48 C24,38 36,32 50,30 Z" fill="currentColor"/>
+              <path d="M50,30 C32,26 16,28 4,30 C16,32 32,34 50,30 Z" fill="currentColor"/>
+              <circle cx="14" cy="18" r="2.5" fill="currentColor"/>
+              <circle cx="14" cy="42" r="2.5" fill="currentColor"/>
+            </svg>
+          </div>
+
+          <div class="body-text" data-section="Obituary Message" contenteditable="true">
+            আমাদের পরম স্নেহের দিদি গত<br>
+            ১৬ই ডিসেম্বর ২০২৬, বুধবার বিকাল ৫টায়<br>
+            পরলোকগমন করেছেন ।
+          </div>
+
+          <div class="lotus-divider mid-divider" data-section="Middle Lotus Divider">
+            <div class="line"></div>
+            <svg width="56" height="24" viewBox="0 0 60 28" xmlns="http://www.w3.org/2000/svg">
+              <path d="M30,2 C24,10 24,18 30,24 C36,18 36,10 30,2 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C20,20 14,14 14,6 C22,8 26,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C40,20 46,14 46,6 C38,8 34,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C14,24 6,20 4,14 C12,14 20,18 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M30,24 C46,24 54,20 56,14 C48,14 40,18 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <div class="line"></div>
+          </div>
+
+          <div class="body-text" data-section="Invitation Message" contenteditable="true">
+            তার বিদায়ী আত্মার শান্তি কামনায়<br>
+            নিম্নলিখিত অনুষ্ঠানে আপনাদের<br>
+            সাদর আমন্ত্রণ জানাই।
+          </div>
+
+          <div class="schedule-section" data-section="Schedule Section">
+            <div class="schedule-title-wrap">
+              <div class="schedule-title" contenteditable="true">অনুষ্ঠানসূচি</div>
+            </div>
+
+            <div class="schedule-box" id="scheduleBox">
+              <div class="schedule-row" data-section="Event Row 1">
+                <div class="schedule-date" contenteditable="true">২৭শে ডিসেম্বর ২০২৬</div>
+                <div>—</div>
+                <div class="schedule-event" contenteditable="true">ঘাটকর্ম ও ক্ষৌরকর্ম</div>
+              </div>
+              <div class="schedule-row" data-section="Event Row 2">
+                <div class="schedule-date" contenteditable="true">২৮শে ডিসেম্বর ২০২৬</div>
+                <div>—</div>
+                <div class="schedule-event" contenteditable="true">শ্রদ্ধানুষ্ঠান</div>
+              </div>
+              <div class="schedule-row" data-section="Event Row 3">
+                <div class="schedule-date" contenteditable="true">২৯শে ডিসেম্বর ২০২৬</div>
+                <div>—</div>
+                <div class="schedule-event" contenteditable="true">নিয়মভঙ্গ (দুপুর ১২টা থেকে)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="iti-row" data-section="Closing (ইতি)">
+            <div class="line"></div>
+            <span contenteditable="true">ইতি,</span>
+            <div class="line"></div>
+          </div>
+
+          <div class="family-name" data-section="Family Name" contenteditable="true">মিত্র পরিবারবর্গ</div>
+
+          <div class="address-row" data-section="Address Section">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+            </svg>
+            <div contenteditable="true">
+              সারাঙ্গাবাদ, চন্ডীতলা, পোড়োর মাঠ<br>
+              (নিজ বাসভবন)
+            </div>
+          </div>
+
+          <div class="lotus-divider" data-section="Bottom Lotus Divider" style="width: 190px; margin: 2px auto 6px;">
+            <div class="line"></div>
+            <svg width="40" height="18" viewBox="0 0 60 28" xmlns="http://www.w3.org/2000/svg">
+              <path d="M30,2 C24,10 24,18 30,24 C36,18 36,10 30,2 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C20,20 14,14 14,6 C22,8 26,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+              <path d="M30,24 C40,20 46,14 46,6 C38,8 34,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <div class="line"></div>
+          </div>
+
+          <div class="phone-badge" data-section="Phone Badge">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.07 21 3 13.93 3 5a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+            </svg>
+            <span contenteditable="true">৯৩৩৯২৭৬৮৭০</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </main>
+
+  <button class="menu-fab" onclick="toggleSidebar()" aria-label="Open editor menu">☰</button>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+  <script>
+    const root = document.documentElement;
+    const card = document.getElementById('card');
+    const selectedStatus = document.getElementById('selectedStatus');
+    let selectedEl = null;
+
+    // Auto-scale the fixed-size card to fit the viewport
+    function scaleCard() {
+      const scaler = document.getElementById('cardScaler');
+      const cardW = 680;
+      const padding = window.innerWidth <= 720 ? 12 : 56;
+      const avail = Math.min(window.innerWidth - padding, cardW);
+      const scale = avail / cardW;
+      scaler.style.transform = scale < 1 ? `scale(${scale})` : '';
+      scaler.style.height = scale < 1 ? (card.offsetHeight * scale) + 'px' : '';
+      scaler.style.width = scale < 1 ? cardW + 'px' : '';
+    }
+    window.addEventListener('resize', scaleCard);
+    window.addEventListener('load', scaleCard);
+    scaleCard();
+
+    // Mobile sidebar drawer
+    function toggleSidebar() {
+      const sb = document.querySelector('.sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      const open = sb.classList.toggle('open');
+      bd.classList.toggle('show', open);
+    }
+
+    // Color & Font bindings
+    document.getElementById('fontSelect').addEventListener('change', e => {
+      root.style.setProperty('--card-font', e.target.value);
+    });
+    document.getElementById('bgColor').addEventListener('input', e => {
+      root.style.setProperty('--card-bg', e.target.value);
+    });
+    document.getElementById('textColor').addEventListener('input', e => {
+      root.style.setProperty('--card-text', e.target.value);
+    });
+    document.getElementById('borderColor').addEventListener('input', e => {
+      root.style.setProperty('--card-border', e.target.value);
+    });
+    document.getElementById('accentColor').addEventListener('input', e => {
+      root.style.setProperty('--card-accent', e.target.value);
+    });
+    document.getElementById('accentTextColor').addEventListener('input', e => {
+      root.style.setProperty('--card-accent-text', e.target.value);
+    });
+
+    // Select any editable element or section
+    card.addEventListener('click', e => {
+      const target = e.target.closest('[data-section], .draggable-item, [contenteditable="true"]');
+      if (selectedEl) selectedEl.classList.remove('selected-el');
+      if (target) {
+        selectedEl = target;
+        selectedEl.classList.add('selected-el');
+        const label = selectedEl.getAttribute('data-section') || (selectedEl.classList.contains('draggable-item') ? 'Added Element' : 'Text');
+        selectedStatus.textContent = 'Selected: ' + label;
+
+        const cs = window.getComputedStyle(selectedEl);
+        document.getElementById('selFontSize').value = parseInt(cs.fontSize, 10) || 24;
+        document.getElementById('selColor').value = rgbToHex(cs.color);
+      } else {
+        selectedEl = null;
+        selectedStatus.textContent = 'Selected: None';
+      }
+    });
+
+    document.getElementById('selFontSize').addEventListener('input', e => {
+      if (selectedEl) selectedEl.style.fontSize = e.target.value + 'px';
+    });
+    document.getElementById('selColor').addEventListener('input', e => {
+      if (selectedEl) selectedEl.style.color = e.target.value;
+    });
+
+    function toggleBold() {
+      if (!selectedEl) return;
+      const w = window.getComputedStyle(selectedEl).fontWeight;
+      selectedEl.style.fontWeight = (parseInt(w, 10) >= 700) ? '400' : '800';
+    }
+
+    // Delete any selected section, event row, or custom added element
+    function deleteSelected() {
+      if (!selectedEl) return;
+      if (selectedEl.classList.contains('draggable-item')) {
+        selectedEl.remove();
+      } else {
+        const sectionToHide = selectedEl.closest('[data-section]') || selectedEl;
+        sectionToHide.classList.add('section-deleted');
+      }
+      selectedEl.classList.remove('selected-el');
+      selectedEl = null;
+      selectedStatus.textContent = 'Selected: None (deleted)';
+    }
+
+    // Restore all hidden sections
+    function restoreAllSections() {
+      document.querySelectorAll('.section-deleted').forEach(el => {
+        el.classList.remove('section-deleted');
+      });
+    }
+
+    // Element Visibility Toggles
+    function toggleEl(id, show) {
+      document.getElementById(id).classList.toggle('hidden', !show);
+    }
+    function toggleBoth(id1, id2, show) {
+      toggleEl(id1, show);
+      toggleEl(id2, show);
+    }
+    function toggleClass(selector, show) {
+      document.querySelectorAll(selector).forEach(el => el.classList.toggle('hidden', !show));
+    }
+
+    // Add Schedule Row
+    function addScheduleRow() {
+      const box = document.getElementById('scheduleBox');
+      const row = document.createElement('div');
+      row.className = 'schedule-row';
+      row.setAttribute('data-section', 'Event Row');
+      row.innerHTML = `
+        <div class="schedule-date" contenteditable="true">তারিখ লিখুন</div>
+        <div>—</div>
+        <div class="schedule-event" contenteditable="true">নতুন অনুষ্ঠান</div>
+      `;
+      box.appendChild(row);
+    }
+
+    // Add Custom Draggable Text
+    function addCustomText() {
+      const el = document.createElement('div');
+      el.className = 'draggable-item';
+      el.contentEditable = 'true';
+      el.textContent = 'নতুন লেখা';
+      el.style.left = '260px';
+      el.style.top = '120px';
+      el.style.fontSize = '24px';
+      el.style.fontWeight = '700';
+      makeDraggable(el);
+      card.appendChild(el);
+    }
+
+    // Add Custom Floral/Design Stickers
+    const stickers = {
+      lotus: `<svg width="64" height="36" viewBox="0 0 60 28"><path d="M30,2 C24,10 24,18 30,24 C36,18 36,10 30,2 Z" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M30,24 C20,20 14,14 14,6 C22,8 26,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M30,24 C40,20 46,14 46,6 C38,8 34,14 30,24 Z" fill="#fff" stroke="currentColor" stroke-width="2"/></svg>`,
+      lily: `<svg width="64" height="64" viewBox="0 0 100 100"><g fill="#fff" stroke="currentColor" stroke-width="2"><path d="M50,50 C30,20 20,10 32,8 C44,12 52,32 52,50 Z"/><path d="M50,50 C15,35 8,42 16,54 C28,60 42,56 50,50 Z"/><path d="M50,50 C20,75 26,90 40,86 C48,78 52,62 50,50 Z"/><path d="M50,50 C62,18 80,14 82,28 C78,42 64,48 50,50 Z"/><path d="M50,50 C85,42 92,56 80,66 C66,68 56,58 50,50 Z"/><path d="M50,50 C66,78 78,88 64,92 C52,86 48,68 50,50 Z"/></g><circle cx="50" cy="50" r="5" fill="currentColor"/></svg>`,
+      diya: `<svg width="56" height="56" viewBox="0 0 100 100"><path d="M50,8 C40,28 36,42 42,52 C46,58 54,58 58,52 C64,42 60,28 50,8 Z" fill="currentColor"/><path d="M50,26 C45,38 44,46 50,52 C56,46 55,38 50,26 Z" fill="#fff"/><path d="M18,58 C20,80 34,88 50,88 C66,88 80,80 82,58 Z" fill="currentColor"/></svg>`,
+      sprig: `<svg width="36" height="72" viewBox="0 0 40 90"><path d="M20,86 Q22,45 18,4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20,70 C30,62 36,56 36,46 C28,52 22,60 20,70 Z" fill="currentColor"/><path d="M20,48 C30,40 36,34 36,24 C28,30 22,38 20,48 Z" fill="currentColor"/><path d="M20,60 C10,52 4,46 4,36 C12,42 18,50 20,60 Z" fill="currentColor"/></svg>`
+    };
+
+    function addSticker(type) {
+      const el = document.createElement('div');
+      el.className = 'draggable-item';
+      el.innerHTML = stickers[type];
+      el.style.left = '300px';
+      el.style.top = '180px';
+      makeDraggable(el);
+      card.appendChild(el);
+    }
+
+    function makeDraggable(el) {
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      const startDrag = (clientX, clientY) => {
+        dragging = true;
+        offsetX = clientX - el.offsetLeft;
+        offsetY = clientY - el.offsetTop;
+      };
+      const moveDrag = (clientX, clientY) => {
+        if (!dragging) return;
+        el.style.left = (clientX - offsetX) + 'px';
+        el.style.top = (clientY - offsetY) + 'px';
+      };
+
+      el.addEventListener('mousedown', e => { e.preventDefault(); startDrag(e.clientX, e.clientY); });
+      document.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+      document.addEventListener('mouseup', () => { dragging = false; });
+
+      // Touch support (mobile)
+      el.addEventListener('touchstart', e => {
+        if (e.target.closest('[contenteditable="true"]')) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        startDrag(t.clientX, t.clientY);
+      }, { passive: false });
+      el.addEventListener('touchmove', e => {
+        if (!dragging) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        moveDrag(t.clientX, t.clientY);
+      }, { passive: false });
+      el.addEventListener('touchend', () => { dragging = false; });
+    }
+
+    function rgbToHex(rgb) {
+      const m = rgb.match(/\d+/g);
+      if (!m) return '#000000';
+      return '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
+    }
+
+    // Export Card as High-Res JPG
+    async function exportJPG() {
+      card.classList.add('exporting');
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+      const quality = parseFloat(document.getElementById('jpgQuality').value) || 0.95;
+      const canvas = await html2canvas(card, {
+        scale: 3,
+        backgroundColor: getComputedStyle(root).getPropertyValue('--card-bg').trim() || '#ffffff',
+        useCORS: true
+      });
+
+      card.classList.remove('exporting');
+
+      const link = document.createElement('a');
+      link.download = 'shraddhanjali-card.jpg';
+      link.href = canvas.toDataURL('image/jpeg', quality);
+      link.click();
+    }
+  </script>
+</body>
+</html><script>
+  // Re-scale after fonts load so height measurement is accurate
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scaleCard);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(scaleCard).observe(document.getElementById('card'));
+  }
+</script>
