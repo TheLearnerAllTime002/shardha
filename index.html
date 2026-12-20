@@ -1086,6 +1086,74 @@
       return '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
     }
 
+    // ===== Session Cache: save edits in browser, wipe on window close =====
+    const CACHE_KEY = 'shraddhanjali-session-state';
+
+    function saveState() {
+      try {
+        const state = {
+          cardHTML: card.innerHTML,
+          vars: {
+            '--card-bg': root.style.getPropertyValue('--card-bg'),
+            '--card-text': root.style.getPropertyValue('--card-text'),
+            '--card-accent': root.style.getPropertyValue('--card-accent'),
+            '--card-accent-text': root.style.getPropertyValue('--card-accent-text'),
+            '--card-border': root.style.getPropertyValue('--card-border'),
+            '--card-font': root.style.getPropertyValue('--card-font')
+          },
+          controls: {}
+        };
+        // Persist editor control values (font select, colors, quality, toggles)
+        document.querySelectorAll('.sidebar select, .sidebar input').forEach((el, i) => {
+          const key = el.id || ('ctrl_' + i);
+          state.controls[key] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(state));
+      } catch (err) { /* storage full or unavailable — ignore */ }
+    }
+
+    function loadState() {
+      try {
+        const raw = sessionStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+
+        if (state.cardHTML) card.innerHTML = state.cardHTML;
+        if (state.vars) {
+          Object.entries(state.vars).forEach(([k, v]) => {
+            if (v) root.style.setProperty(k, v);
+          });
+        }
+        if (state.controls) {
+          document.querySelectorAll('.sidebar select, .sidebar input').forEach((el, i) => {
+            const key = el.id || ('ctrl_' + i);
+            if (!(key in state.controls)) return;
+            if (el.type === 'checkbox') el.checked = state.controls[key];
+            else el.value = state.controls[key];
+          });
+        }
+        // Re-bind drag behaviour for cached draggable items
+        card.querySelectorAll('.draggable-item').forEach(makeDraggable);
+      } catch (err) {
+        sessionStorage.removeItem(CACHE_KEY);
+      }
+    }
+
+    // Debounced save on any edit (typing, colors, size, toggles, drag, add/delete)
+    let saveTimer = null;
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveState, 400);
+    }
+    document.addEventListener('input', scheduleSave, true);
+    document.addEventListener('change', scheduleSave, true);
+    document.addEventListener('click', scheduleSave, true);
+    document.addEventListener('mouseup', scheduleSave, true);
+    document.addEventListener('touchend', scheduleSave, true);
+
+    // sessionStorage is cleared automatically when the tab/window closes.
+    // loadState(); // restore is done after DOM is ready below
+
     // Export Card as High-Res JPG
     async function exportJPG() {
       card.classList.add('exporting');
@@ -1109,6 +1177,8 @@
 </body>
 </html><script>
   // Re-scale after fonts load so height measurement is accurate
+  loadState();
+  scaleCard();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(scaleCard);
   if ('ResizeObserver' in window) {
     new ResizeObserver(scaleCard).observe(document.getElementById('card'));
